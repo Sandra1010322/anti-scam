@@ -42,7 +42,7 @@ const BRANDS=[
  {n:"HAPPY GO",k:/HAPPY ?GO/i,d:["hgs.tw","happygocard.com.tw"]},
  {n:"誠品",k:/誠品/,d:["eslite.com","eslite.me"]},
  {n:"玉山銀行",k:/玉山/,d:["esunbank.com","esunbank.com.tw","esun.co"]},
- {n:"中華電信",k:/中華電信/,d:["cht.com.tw"]},
+ {n:"中華電信",k:/中華電信/,d:["cht.com.tw","cht.tw","emome.net"]},
  {n:"台灣大哥大",k:/台灣大哥大|台灣大無限/,d:["taiwanmobile.com"]},
  {n:"監理單位",k:/汽燃費|監理|罰鍰|駕(駛執)?照|超速/,d:["gov.tw"]},
  {n:"健保署",k:/健保/,d:["gov.tw"]},
@@ -73,7 +73,7 @@ function check(text,from){
   if(TLD.test(h)&&!SHORT.test(h)){add(3,"網址結尾很可疑："+h);if(lure)high=true}
   if(SHORT.test(h)) add(2,"使用短網址，看不出會連到哪裡："+h);
   if(/^[\d.]+$/.test(h)||h.includes("xn--")) add(3,"網址寫法不正常："+h);
-  if(brands.length){add(2,"內容提到"+brands[0].n+"，網址卻不是官方的："+h);if(lure||brands[0].n==="玉山銀行")high=true}
+  if(brands.length){add(2,"內容提到"+brands[0].n+"，網址卻不是官方的："+h);if(lure||brands[0].n==="玉山銀行"||TLD.test(h))high=true}
  }
  if(/http:\/\//i.test(t)) add(1,"網址沒有加密保護（http）");
  const f=String(from||"").normalize("NFKC").replace(/[\s()-]/g,"");
