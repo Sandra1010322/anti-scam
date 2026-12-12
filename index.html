@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>防詐騙小幫手</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#14532d">
 <meta name="claude:search" content="防詐騙小幫手：貼上簡訊、Email 或網址，用固定規則檢查常見詐騙特徵。大字體、大按鈕，內容只在手機上判斷。">
 <style>
 :root{--bg:#f7f5f0;--card:#fff;--ink:#1c1c1c;--line:#bbb;--btn:#14532d}
@@ -89,5 +93,6 @@ $("go").onclick=()=>{
 };
 $("clear").onclick=()=>{$("msg").value="";$("from").value="";$("out").textContent=""};
 </script>
+<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>
