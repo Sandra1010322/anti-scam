@@ -39,6 +39,7 @@ button.alt{background:transparent;color:var(--ink);border-color:var(--line)}
 <script>
 /*LOGIC*/
 const BRANDS=[
+ {n:"台新銀行",k:/台新/,d:["taishinbank.com.tw","tsbk.tw","richart.tw"]},
  {n:"HAPPY GO",k:/HAPPY ?GO/i,d:["hgs.tw","happygocard.com.tw"]},
  {n:"誠品",k:/誠品/,d:["eslite.com","eslite.me"]},
  {n:"玉山銀行",k:/玉山/,d:["esunbank.com","esunbank.com.tw","esun.co"]},
@@ -54,7 +55,7 @@ const SHORT=/^(bit\.ly|tinyurl\.com|reurl\.cc|lihi\d?\.(cc|com)|pse\.is|t\.co|is
 const WORDS=[
  [/逾期|今日到期|即將(清零|到期|停用)|限時|立即|盡快|儘快|最後期限|吊銷|作廢|停話|停用|凍結|關閉/,2,"用「快到期、要停用」催您趕快動作"],
  [/點數|累點|積點|兌換|中獎|領獎|退稅|退款|補助金/,2,"用點數、獎品或退款引誘您"],
- [/驗證.{0,8}(資料|身分|帳)|個人資料|信用卡|密碼|驗證碼|身分證(字號|號碼)|身分證.{0,4}(照片|正反面|影本)|上傳.{0,6}身分證|網銀/,3,"要您交出個資、密碼或驗證碼"],
+ [/驗證.{0,8}(資料|身分|帳)|個人資料|信用卡.{0,4}(卡號|號碼|資料|安全碼|末三碼)|卡號|密碼|驗證碼|身分證(字號|號碼)|身分證.{0,4}(照片|正反面|影本)|上傳.{0,6}身分證|網銀/,3,"要您交出個資、密碼或驗證碼"],
  [/匯款|轉帳|ATM|解除分期|繳納|繳費|罰款|罰鍰|欠費|逾期金額/i,2,"跟錢有關：要您繳費或匯款"],
  [/回[覆復]\s*[1Yy１]/,3,"要您先回覆，才能打開連結"],
  [/保證獲利|飆股|投資群|加\s*(LINE|賴)|高報酬|兼職.{0,6}日薪/i,3,"常見的投資、打工詐騙話術"]
@@ -73,7 +74,7 @@ function check(text,from){
   if(TLD.test(h)&&!SHORT.test(h)){add(3,"網址結尾很可疑："+h);if(lure)high=true}
   if(SHORT.test(h)) add(2,"使用短網址，看不出會連到哪裡："+h);
   if(/^[\d.]+$/.test(h)||h.includes("xn--")) add(3,"網址寫法不正常："+h);
-  if(brands.length){add(2,"內容提到"+brands[0].n+"，網址卻不是官方的："+h);if(lure||brands[0].n==="玉山銀行"||TLD.test(h))high=true}
+  if(brands.length){add(2,"內容提到"+brands[0].n+"，網址卻不是官方的："+h);if(lure||/銀行/.test(brands[0].n)||TLD.test(h))high=true}
  }
  if(/http:\/\//i.test(t)) add(1,"網址沒有加密保護（http）");
  const f=String(from||"").normalize("NFKC").replace(/[\s()-]/g,"");
