@@ -39,6 +39,7 @@ button.alt{background:transparent;color:var(--ink);border-color:var(--line)}
 <script>
 /*LOGIC*/
 const BRANDS=[
+ {n:"誠品",k:/誠品/,d:["eslite.com","eslite.me"]},
  {n:"玉山銀行",k:/玉山/,d:["esunbank.com","esunbank.com.tw"]},
  {n:"中華電信",k:/中華電信/,d:["cht.com.tw"]},
  {n:"台灣大哥大",k:/台灣大哥大|台灣大無限/,d:["taiwanmobile.com"]},
@@ -76,6 +77,9 @@ function check(text,from){
  if(/http:\/\//i.test(t)) add(1,"網址沒有加密保護（http）");
  const f=String(from||"").normalize("NFKC").replace(/[\s()-]/g,"");
  if(/^(\+|00)(?!886)\d/.test(f)){add(3,"寄件號碼是國外號碼");if(lure||hosts.length)high=true}
+ const isOfficial=h=>h.endsWith(".gov.tw")||BRANDS.some(b=>b.d.some(d=>h===d||h.endsWith("."+d)));
+ const risky=WORDS.some(([re,n])=>n>=3&&re.test(plain))||/^(\+|00)(?!886)\d/.test(f);
+ if(hosts.length&&hosts.every(isOfficial)&&!risky&&!/http:\/\//i.test(t)) return {level:"low",why:["網址是清單內的官方網域："+hosts[0]]};
  const level=(high||score>=6)?"high":score>=2?"mid":"low";
  return {level,why};
 }
