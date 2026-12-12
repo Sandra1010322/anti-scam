@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>防詐騙小幫手</title>
+<meta name="claude:search" content="防詐騙小幫手：貼上簡訊、Email 或網址，用固定規則檢查常見詐騙特徵。大字體、大按鈕，內容只在手機上判斷。">
+<style>
+:root{--bg:#f7f5f0;--card:#fff;--ink:#1c1c1c;--line:#bbb;--btn:#14532d}
+@media(prefers-color-scheme:dark){:root{--bg:#151515;--card:#222;--ink:#f2f2f2;--line:#555;--btn:#166534}}
+body{margin:0;background:var(--bg);color:var(--ink);font:21px/1.6 system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:18px}
+h1{font-size:30px;margin:4px 0 12px}
+textarea,input{box-sizing:border-box;width:100%;font:inherit;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+button{width:100%;font:700 26px system-ui,sans-serif;padding:16px;border-radius:12px;border:2px solid var(--btn);margin-top:12px;background:var(--btn);color:#fff}
+button.alt{background:transparent;color:var(--ink);border-color:var(--line)}
+#out{margin-top:18px}
+.box{border-radius:14px;padding:16px;color:#fff}.high{background:#b91c1c}.mid{background:#facc15;color:#1c1c1c}.low{background:#4b5563}
+.box h2{margin:0 0 8px;font-size:30px}
+.card{background:var(--card);border-radius:14px;padding:4px 16px;margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>🛡️ 防詐騙小幫手</h1>
+<p>把收到的簡訊、Email 或網址貼在下面。<br><b>長按空白框 → 按「貼上」</b></p>
+<textarea id="msg" rows="6" aria-label="要檢查的內容"></textarea>
+<p>寄件號碼（可以不填）</p>
+<input id="from" inputmode="tel" aria-label="寄件號碼">
+<button id="go">檢查</button>
+<button id="clear" class="alt">清除，重新輸入</button>
+<div id="out" aria-live="polite"></div>
+<p>有疑問請打 <a href="tel:165">165 反詐騙專線</a>，或問家人。<br>內容只在這支手機上檢查，不會傳出去。</p>
+</main>
+<script>
+/*LOGIC*/
+const BRANDS=[
+ {n:"玉山銀行",k:/玉山/,d:["esunbank.com","esunbank.com.tw"]},
+ {n:"中華電信",k:/中華電信/,d:["cht.com.tw"]},
+ {n:"台灣大哥大",k:/台灣大哥大|台灣大無限/,d:["taiwanmobile.com"]},
+ {n:"監理單位",k:/汽燃費|監理|罰鍰|駕(駛執)?照|超速/,d:["gov.tw"]},
+ {n:"健保署",k:/健保/,d:["gov.tw"]},
+ {n:"中華郵政",k:/郵局|中華郵政|包裹/,d:["post.gov.tw"]},
+ {n:"台電或自來水",k:/電費|水費|台電|自來水/,d:["taipower.com.tw","water.gov.tw"]}
+];
+const TLD=/\.(top|vip|xyz|icu|cc|shop|click|buzz|cyou|sbs|cfd|work|live|info|online|site)$/;
+const SHORT=/^(bit\.ly|tinyurl\.com|reurl\.cc|lihi\d?\.(cc|com)|pse\.is|t\.co|is\.gd|cutt\.ly)$/;
+const WORDS=[
+ [/逾期|今日到期|即將(清零|到期|停用)|限時|立即|盡快|儘快|最後期限|吊銷|作廢|停話|停用|凍結|關閉/,2,"用「快到期、要停用」催您趕快動作"],
+ [/點數|累點|積點|兌換|中獎|領獎|退稅|退款|補助金/,2,"用點數、獎品或退款引誘您"],
+ [/驗證.{0,8}(資料|身分|帳)|個人資料|信用卡|密碼|驗證碼|身分證|網銀/,3,"要您交出個資、密碼或驗證碼"],
+ [/匯款|轉帳|ATM|解除分期|繳納|繳費|罰款|罰鍰|欠費|逾期金額/i,2,"跟錢有關：要您繳費或匯款"],
+ [/回[覆復]\s*[1Yy１]/,3,"要您先回覆，才能打開連結"],
+ [/保證獲利|飆股|投資群|加\s*(LINE|賴)|高報酬|兼職.{0,6}日薪/i,3,"常見的投資、打工詐騙話術"]
+];
+function check(text,from){
+ const t=String(text).normalize("NFKC").replace(/:\/\/\s+/g,"://").replace(/\s+(?=\.(top|vip|xyz|icu|cc)\b)/gi,"");
+ const plain=t.replace(/((?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?|(?:\d{1,3}\.){3}\d{1,3})[\/?#][\x21-\x7e]*/gi,"$1");
+ const hosts=[...plain.matchAll(/(?:https?:\/\/)?((?:[a-z0-9-]+\.)+[a-z]{2,}|(?:\d{1,3}\.){3}\d{1,3})(?![a-z0-9-])/gi)].map(m=>m[1].toLowerCase());
+ const why=[];let score=0,high=false,lure=false;
+ const add=(n,s)=>{if(!why.includes(s)){why.push(s);score+=n}};
+ for(const [re,n,s] of WORDS) if(re.test(plain.replace(/https?:\/\/[^\s\u4e00-\u9fff]+/g," "))){add(n,s);lure=true}
+ const brands=BRANDS.filter(b=>b.k.test(t));
+ for(const h of hosts){
+  const official=BRANDS.some(b=>b.d.some(d=>h===d||h.endsWith("."+d)))||h.endsWith(".gov.tw");
+  if(official) continue;
+  if(TLD.test(h)&&!SHORT.test(h)){add(3,"網址結尾很可疑："+h);if(lure)high=true}
+  if(SHORT.test(h)) add(2,"使用短網址，看不出會連到哪裡："+h);
+  if(/^[\d.]+$/.test(h)||h.includes("xn--")) add(3,"網址寫法不正常："+h);
+  if(brands.length){add(2,"內容提到"+brands[0].n+"，網址卻不是官方的："+h);if(lure)high=true}
+ }
+ if(/http:\/\//i.test(t)) add(1,"網址沒有加密保護（http）");
+ const f=String(from||"").normalize("NFKC").replace(/[\s()-]/g,"");
+ if(/^(\+|00)(?!886)\d/.test(f)){add(3,"寄件號碼是國外號碼");if(lure||hosts.length)high=true}
+ const level=(high||score>=6)?"high":score>=2?"mid":"low";
+ return {level,why};
+}
+/*END*/
+const $=id=>document.getElementById(id);
+const VIEW={high:["🔴 高度可疑","不要點網址、不要回覆、不要付錢。請打 165 或問家人。"],mid:["🟡 要小心","先不要點、不要付錢。請家人幫忙確認。"],low:["⚪ 沒看出明顯問題","這不代表安全。要付錢或給資料前，請先問家人。"]};
+$("go").onclick=()=>{
+ const v=$("msg").value.trim(),o=$("out");o.textContent="";
+ if(!v){o.textContent="請先貼上要檢查的內容。";return}
+ const r=check(v,$("from").value);
+ const el=(tag,txt,p)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;p.appendChild(e);return e};
+ const b=el("div","",o);b.className="box "+r.level;el("h2",VIEW[r.level][0],b);el("div",VIEW[r.level][1],b);
+ if(r.why.length){const c=el("div","",o);c.className="card";el("p","為什麼？",c);const u=el("ul","",c);r.why.forEach(w=>el("li",w,u))}
+ o.scrollIntoView({behavior:"smooth"});
+};
+$("clear").onclick=()=>{$("msg").value="";$("from").value="";$("out").textContent=""};
+</script>
+</body>
+</html>
